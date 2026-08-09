@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0b0e12" />
+<title>The Last Line — Demo 0.2</title>
+<style>
+  :root{
+    --panel:rgba(15,19,25,.82);
+    --line:rgba(255,255,255,.14);
+    --text:#f7f7f4;
+    --muted:#b8c0cb;
+    --danger:#ff694f;
+    --warm:#f1cd8b;
+    --cold:#9ec4df;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#07090d;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;overflow:hidden}
+  body{display:flex;justify-content:center;align-items:center}
+  #app{
+    position:relative;width:min(100vw,520px);height:100dvh;max-height:1000px;overflow:hidden;
+    background:
+      radial-gradient(circle at 88% 42%,rgba(255,198,112,.50),transparent 25%),
+      linear-gradient(105deg,#07101b 0%,#122030 42%,#443226 72%,#9b5830 100%);
+  }
+  .skyCold,.skyHot,.ground,.heatline{position:absolute;pointer-events:none}
+  .skyCold{inset:0 52% 0 0;background:linear-gradient(90deg,rgba(2,8,15,.86),transparent)}
+  .skyHot{right:-28%;top:8%;width:76%;height:72%;background:radial-gradient(circle,rgba(255,221,145,.92) 0,rgba(255,155,77,.30) 32%,transparent 69%);filter:blur(12px)}
+  .ground{left:-18%;right:-18%;bottom:-12%;height:60%;background:
+    radial-gradient(circle at 20% 15%,rgba(130,165,185,.10),transparent 20%),
+    repeating-linear-gradient(168deg,rgba(255,255,255,.025) 0 2px,transparent 2px 26px),
+    linear-gradient(#302b29,#211f20 50%,#121316);transform:skewY(-4deg);border-top:1px solid rgba(255,255,255,.08)}
+  .heatline{right:6%;top:25%;width:12px;height:52%;background:linear-gradient(transparent,#ffca85 25%,#ff7d48 65%,transparent);filter:blur(7px);opacity:.7;transition:transform 1s linear}
+  .hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;z-index:20}
+  .topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .brand{font-size:12px;letter-spacing:.16em;font-weight:800}.day{font-size:11px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .stat,.mass,.front{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:12px}
+  .stat{padding:8px 9px}.stat span,.mass span{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em}.stat b{font-size:15px}
+  .mass{display:flex;align-items:center;gap:9px;margin-top:7px;padding:8px 10px}
+  .bar{height:6px;flex:1;background:rgba(255,255,255,.09);border-radius:999px;overflow:hidden}.fill{height:100%;width:38%;background:linear-gradient(90deg,#b8dca2,#efd18f);transition:.45s}.over .fill{background:linear-gradient(90deg,#ffb06b,#ff654e)}
+  .mass strong{font-size:12px;min-width:74px;text-align:right}
+  .front{margin-top:7px;padding:9px 11px;display:none;align-items:center;justify-content:space-between;background:rgba(88,39,24,.80);border-color:rgba(255,115,77,.42)}
+  .front.show{display:flex}.front b{font-size:11px;letter-spacing:.08em}.front strong{font-size:17px;font-variant-numeric:tabular-nums}
+  .world{position:absolute;inset:0;z-index:4}
+  .base{position:absolute;left:50%;top:60%;width:178px;height:100px;transform:translate(-50%,-50%);transition:transform 2.6s ease-in}
+  .platform{position:absolute;left:12px;right:12px;bottom:20px;height:39px;border-radius:10px 10px 5px 5px;background:linear-gradient(#555d65,#242a30);border:1px solid #7e8790;box-shadow:0 14px 28px rgba(0,0,0,.44)}
+  .cabin{position:absolute;left:56px;top:3px;width:66px;height:47px;border-radius:7px 7px 3px 3px;background:linear-gradient(#5f666b,#282e33);border:1px solid #81898e}
+  .antenna{position:absolute;left:88px;top:-14px;width:2px;height:18px;background:#8b9399}.antenna:after{content:"";position:absolute;left:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:#d9c991}
+  .wheel{position:absolute;bottom:4px;width:30px;height:30px;border-radius:50%;background:#14171b;border:6px solid #3b4148}.w1{left:28px}.w2{right:28px}
+  .light{position:absolute;width:8px;height:8px;background:#ffd48a;border-radius:50%;box-shadow:0 0 15px 5px rgba(255,212,138,.45)}.l1{left:38px;top:39px}.l2{right:36px;top:39px}
+  .module{position:absolute;border-radius:5px;opacity:0;transform:scale(.55);transition:.4s}
+  .module.on{opacity:1;transform:scale(1)}
+  .solar{right:2px;top:24px;width:46px;height:29px;background:#293a49;border:1px solid #72899b}
+  .med{left:5px;top:28px;width:39px;height:29px;background:#3c4548;border:1px solid #98a3a7}
+  .core{right:28px;top:-5px;width:32px;height:28px;background:#39443d;border:1px solid #a2b099}
+  .person{position:absolute;width:5px;height:16px;border-radius:4px;background:#d8c3aa;box-shadow:0 5px 0 -1px #343434}
+  .p1{left:34%;top:69%}.p2{left:41%;top:72%}.p3{left:58%;top:69%}.p4{left:65%;top:72%}
+  .signal{position:absolute;width:47px;height:47px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.38);background:rgba(12,18,24,.58);backdrop-filter:blur(8px);font-weight:800;font-size:20px;box-shadow:0 0 0 8px rgba(255,255,255,.03);transition:.3s}
+  .signal.sel{transform:scale(1.12);border-color:var(--warm);box-shadow:0 0 0 9px rgba(241,205,139,.08)}
+  #s1{left:13%;top:41%}#s2{right:11%;top:44%}#s3{left:24%;top:28%}#s4{right:28%;top:31%;display:none}
+  .rover{position:absolute;width:25px;height:14px;border-radius:4px;background:#c3a860;border:1px solid #f0d79d;left:50%;top:61%;transform:translate(-50%,-50%);display:none;box-shadow:0 0 11px rgba(255,218,139,.35)}
+  .rover:before,.rover:after{content:"";position:absolute;bottom:-4px;width:7px;height:7px;border-radius:50%;background:#15181c}.rover:before{left:2px}.rover:after{right:2px}
+  .panel{position:absolute;left:12px;right:12px;bottom:calc(77px + env(safe-area-inset-bottom));z-index:18;background:rgba(13,17,22,.87);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(18px);box-shadow:0 12px 34px rgba(0,0,0,.35)}
+  .panel h2{font-size:18px;margin:0 0 5px}.panel p{font-size:13px;line-height:1.35;color:var(--muted);margin:0 0 12px}
+  .btns{display:flex;gap:8px}.btn{flex:1;border:0;border-radius:12px;padding:13px 10px;font-weight:800;font-size:13px;background:#e7e8e8;color:#11151a}.secondary{background:rgba(255,255,255,.09);color:#f6f7f8;border:1px solid var(--line)}.danger{background:#d65d46;color:#fff}.btn:disabled{opacity:.38}
+  .tabs{position:absolute;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));height:58px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;z-index:19}
+  .tab{display:grid;place-items:center;background:rgba(15,19,25,.84);border:1px solid var(--line);border-radius:15px;color:#c8ced7;font-size:11px;font-weight:700;backdrop-filter:blur(15px)}.tab.active{color:#fff;background:rgba(45,51,60,.93)}
+  .toast{position:absolute;top:31%;left:50%;transform:translateX(-50%);z-index:25;background:rgba(7,10,14,.9);border:1px solid var(--line);border-radius:13px;padding:10px 14px;font-size:13px;opacity:0;transition:.25s;white-space:nowrap}.toast.show{opacity:1}
+  .sheet{position:absolute;inset:0;z-index:40;background:rgba(3,5,8,.64);display:none;align-items:flex-end}.sheet.show{display:flex}
+  .sheetbox{width:100%;max-height:74%;overflow:auto;background:#11151b;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 14px calc(20px + env(safe-area-inset-bottom))}
+  .sheetbox h2{margin:0 0 4px}.sheetbox p{margin:0 0 12px;color:var(--muted);font-size:13px}.card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04);margin:8px 0}.card small{display:block;color:var(--muted);margin-top:3px}.card button{border:0;border-radius:10px;padding:9px 10px;font-weight:700}.peoplegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.personcard{padding:11px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.04)}.personcard b{font-size:13px}.personcard small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+  .cross{position:absolute;inset:0;z-index:60;background:rgba(4,6,9,.94);display:none;align-items:center;justify-content:center;text-align:center;padding:28px}.cross.show{display:flex}.cross h1{letter-spacing:.12em;font-size:26px}.cross p{color:#b9c1cc;line-height:1.55}
+  .crossing .base{transform:translate(120%, -50%) scale(.92)}
+  .leftbehind{position:absolute;left:26%;top:62%;font-size:18px;opacity:0;transition:1.3s}.leftbehind.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="skyCold"></div><div class="skyHot"></div><div class="ground"></div><div class="heatline" id="heatline"></div>
+  <div class="hud">
+    <div class="topline"><div class="brand">THE LAST LINE</div><div class="day">DEMO 0.2 · DAY 1</div></div>
+    <div class="stats">
+      <div class="stat"><span>PEOPLE</span><b id="people">12</b></div>
+      <div class="stat"><span>FOOD</span><b id="food">84</b></div>
+      <div class="stat"><span>ENERGY</span><b id="energy">31</b></div>
+      <div class="stat"><span>PARTS</span><b id="parts">22</b></div>
+    </div>
+    <div class="mass" id="massbox"><span>CITY MASS</span><div class="bar"><div class="fill" id="massfill"></div></div><strong id="mass">38 / 100 t</strong></div>
+    <div class="front" id="front"><b>☀ SOLAR FRONT</b><strong id="timer">03:00</strong></div>
+  </div>
+
+  <div class="world" id="world">
+    <div class="signal" id="s1" data-kind="solar">?</div>
+    <div class="signal" id="s2" data-kind="family">?</div>
+    <div class="signal" id="s3" data-kind="hospital">?</div>
+    <div class="signal" id="s4" data-kind="core">?</div>
+
+    <div class="base" id="base">
+      <div class="antenna"></div><div class="cabin"></div><div class="platform"></div><div class="wheel w1"></div><div class="wheel w2"></div>
+      <div class="light l1"></div><div class="light l2"></div>
+      <div class="module solar" id="solar"></div><div class="module med" id="med"></div><div class="module core" id="core"></div>
+    </div>
+    <div class="person p1"></div><div class="person p2"></div><div class="person p3"></div><div class="person p4"></div>
+    <div class="rover" id="rover"></div>
+    <div class="leftbehind" id="leftbehind">•••</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="panel" id="panel">
+    <h2 id="ptitle">Choose an unknown signal</h2>
+    <p id="ptext">Tap one of the ? markers. Scout the wasteland and grow your moving civilization.</p>
+    <div class="btns">
+      <button class="btn" id="action" disabled>SCOUT</button>
+      <button class="btn secondary" id="depart">DEPART</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tabExplore">EXPLORE</div>
+    <div class="tab" id="tabCity">CITY</div>
+    <div class="tab" id="tabPeople">PEOPLE</div>
+  </div>
+
+  <div class="sheet" id="citySheet">
+    <div class="sheetbox">
+      <h2>City Loadout</h2>
+      <p>To cross safely, total mass must be at or below 100 t.</p>
+      <div id="cityCards"></div>
+      <button class="btn secondary" onclick="closeSheets()">CLOSE</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="peopleSheet">
+    <div class="sheetbox">
+      <h2>Passenger Manifest</h2>
+      <p>These people are part of your story. In later versions, their lives will continue across crossings.</p>
+      <div class="peoplegrid" id="peopleGrid"></div>
+      <button class="btn secondary" onclick="closeSheets()">CLOSE</button>
+    </div>
+  </div>
+
+  <div class="cross" id="cross">
+    <div>
+      <div style="font-size:48px">☀</div>
+      <h1>FIRST CROSSING</h1>
+      <p id="result"></p>
+      <button class="btn" onclick="location.reload()">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const state={
+  people:12,food:84,energy:31,parts:22,mass:38,cap:100,
+  selected:null,busy:false,front:false,time:180,found:0,
+  modules:{solar:false,med:false,core:false},
+  survivors:["Mara · 8 · Child","Noah · 34 · Engineer","Anna · 41 · Doctor","Tomas · 58 · Worker",
+             "Sofia · 6 · Child","Ilya · 27 · Mechanic","Lea · 31 · Farmer","Emil · 44 · Driver"]
+};
+const $=id=>document.getElementById(id);
+const signals=[...document.querySelectorAll('.signal')];
+
+function ui(){
+  $('people').textContent=state.people;$('food').textContent=state.food;$('energy').textContent=state.energy;$('parts').textContent=state.parts;
+  $('mass').textContent=`${state.mass} / ${state.cap} t`;
+  $('massfill').style.width=Math.min(100,state.mass/state.cap*100)+'%';
+  $('massbox').classList.toggle('over',state.mass>state.cap);
+  $('depart').disabled=state.busy || state.mass>state.cap;
+  $('depart').textContent=state.mass>state.cap?'OVERWEIGHT':'DEPART';
+  $('solar').classList.toggle('on',state.modules.solar);$('med').classList.toggle('on',state.modules.med);$('core').classList.toggle('on',state.modules.core);
+}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1500)}
+
+signals.forEach(s=>s.addEventListener('click',()=>{
+  if(state.busy||s.dataset.done)return;
+  signals.forEach(x=>x.classList.remove('sel'));s.classList.add('sel');state.selected=s;
+  $('ptitle').textContent='UNKNOWN SIGNAL';$('ptext').textContent='Send the scout team to investigate this location.';
+  $('action').disabled=false;$('action').textContent='SCOUT';
+}));
+
+$('action').addEventListener('click',()=>{ if(!state.selected||state.busy)return; scout(state.selected); });
+
+function scout(target){
+  state.busy=true;ui();$('action').disabled=true;signals.forEach(x=>x.classList.remove('sel'));
+  const r=$('rover');r.style.display='block';
+  const wr=$('world').getBoundingClientRect(),tr=target.getBoundingClientRect();
+  const x=tr.left-wr.left+tr.width/2-12,y=tr.top-wr.top+tr.height/2-7;
+  r.animate([{left:'50%',top:'61%'},{left:x+'px',top:y+'px'}],{duration:1150,fill:'forwards',easing:'ease-in-out'}).onfinish=()=>{
+    target.textContent='✓';target.dataset.done='1';state.found++;
+    reveal(target.dataset.kind);
+    r.animate([{left:x+'px',top:y+'px'},{left:'50%',top:'61%'}],{duration:900,fill:'forwards',easing:'ease-in-out'}).onfinish=()=>{r.style.display='none';state.busy=false;ui();}
+  };
+}
+function reveal(kind){
+  if(kind==='solar'){
+    $('ptitle').textContent='Abandoned Solar Array';
+    $('ptext').textContent='Recovered solar module. Energy +15 · Mass +11 t';
+    state.energy+=15;state.mass+=11;state.modules.solar=true;toast('SOLAR MODULE ATTACHED');
+  }
+  if(kind==='family'){
+    $('ptitle').textContent='Distress Signal';
+    $('ptext').textContent='Seven survivors joined your civilization. Mara, age 8, is among them.';
+    state.people+=7;state.mass+=14;toast('7 SURVIVORS RESCUED');startFront();$('s4').style.display='grid';
+  }
+  if(kind==='hospital'){
+    $('ptitle').textContent='Hospital Ruins';
+    $('ptext').textContent='Recovered medical module. Mass +14 t. Medical capability unlocked.';
+    state.mass+=14;state.modules.med=true;toast('MEDICAL MODULE ATTACHED');
+  }
+  if(kind==='core'){
+    $('ptitle').textContent='High-Capacity Energy Core';
+    $('ptext').textContent='Rare energy core recovered. Energy +40 · Mass +24 t';
+    state.energy+=40;state.mass+=24;state.modules.core=true;toast('ENERGY CORE RECOVERED');
+    setTimeout(finalSOS,900);
+  }
+  ui();
+}
+function finalSOS(){
+  $('ptitle').textContent='SOS — 4 SURVIVORS';
+  $('ptext').textContent='A doctor, an engineer and two civilians are trapped ahead. Rescue adds 18 t.';
+  $('action').disabled=false;$('action').textContent='RESCUE';
+  $('action').onclick=()=>{
+    $('action').onclick=null;state.people+=4;state.mass+=18;toast('4 SURVIVORS RESCUED');
+    $('ptitle').textContent='CITY OVERWEIGHT';$('ptext').textContent='You cannot cross at this mass. Open CITY and decide what to leave behind.';
+    $('action').textContent='SCOUT';$('action').disabled=true;ui();
+  };
+}
+function startFront(){
+  if(state.front)return;state.front=true;$('front').classList.add('show');
+  const iv=setInterval(()=>{
+    state.time--;let m=String(Math.floor(state.time/60)).padStart(2,'0'),s=String(state.time%60).padStart(2,'0');$('timer').textContent=`${m}:${s}`;
+    let progress=(180-state.time)/180;$('heatline').style.transform=`translateX(${-progress*110}px)`;
+    if(state.time<=0){clearInterval(iv);finish(false);}
+  },1000);
+}
+$('depart').addEventListener('click',()=>{
+  if(state.mass>state.cap){toast('Reduce city mass first');return;}
+  finish(true);
+});
+function finish(success){
+  document.getElementById('app').classList.add('crossing');
+  if(state.people<16)$('leftbehind').classList.add('show');
+  setTimeout(()=>{
+    $('result').innerHTML=success
+      ? `${state.people} survived<br>${state.found} locations discovered<br>${state.mass} t carried<br><br>${state.people<16?'Some people were left behind.':'Everyone made the crossing.'}`
+      : `The solar front reached the city.<br><br>Not everyone survived.`;
+    $('cross').classList.add('show');
+  },2400);
+}
+$('tabCity').onclick=()=>{renderCity();$('citySheet').classList.add('show')};
+$('tabPeople').onclick=()=>{renderPeople();$('peopleSheet').classList.add('show')};
+$('tabExplore').onclick=()=>closeSheets();
+function closeSheets(){document.querySelectorAll('.sheet').forEach(x=>x.classList.remove('show'))}
+window.closeSheets=closeSheets;
+
+function renderCity(){
+  const items=[
+    {key:'food',name:'Food Storage',mass:8,desc:'Leave 30 food behind',owned:()=>state.food>=30,drop:()=>{state.food-=30;state.mass-=8}},
+    {key:'solar',name:'Solar Module',mass:11,desc:'Lose 15 energy',owned:()=>state.modules.solar,drop:()=>{state.modules.solar=false;state.energy=Math.max(0,state.energy-15);state.mass-=11}},
+    {key:'med',name:'Medical Module',mass:14,desc:'Lose medical capability',owned:()=>state.modules.med,drop:()=>{state.modules.med=false;state.mass-=14}},
+    {key:'core',name:'Energy Core',mass:24,desc:'Lose 40 energy',owned:()=>state.modules.core,drop:()=>{state.modules.core=false;state.energy=Math.max(0,state.energy-40);state.mass-=24}},
+  ];
+  $('cityCards').innerHTML='';
+  items.filter(i=>i.owned()).forEach(i=>{
+    const d=document.createElement('div');d.className='card';d.innerHTML=`<div><b>${i.name}</b><small>${i.mass} t · ${i.desc}</small></div>`;
+    const b=document.createElement('button');b.textContent='LEAVE';b.className='danger';b.onclick=()=>{i.drop();toast(i.name.toUpperCase()+' LEFT BEHIND');ui();renderCity()};
+    d.appendChild(b);$('cityCards').appendChild(d);
+  });
+}
+function renderPeople(){
+  $('peopleGrid').innerHTML='';
+  state.survivors.slice(0,Math.min(state.people,8)).forEach((p,idx)=>{
+    const d=document.createElement('div');d.className='personcard';let [n,a,r]=p.split(' · ');
+    d.innerHTML=`<b>${n}</b><small>${a} years · ${r}</small>`;
+    if(state.mass>state.cap && state.people>12){
+      d.onclick=()=>{
+        if(confirm(`Leave ${n} behind?`)){state.people--;state.mass=Math.max(0,state.mass-4);d.remove();toast(n.toUpperCase()+' LEFT BEHIND');ui();}
+      };
+    }
+    $('peopleGrid').appendChild(d);
+  });
+}
+ui();
+</script>
+</body>
+</html>
